@@ -1,0 +1,30 @@
+{
+  "name": "ingest_finance",
+  "properties": {
+    "concurrency": 1,
+    "activities": [
+      {
+        "name": "customers",
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "ingest_customers",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true
+        }
+      },
+      {
+        "name": "transactions",
+        "type": "ExecutePipeline",
+        "typeProperties": {
+          "pipeline": {
+            "referenceName": "ingest_transactions",
+            "type": "PipelineReference"
+          },
+          "waitOnCompletion": true
+        }
+      }
+    ]
+  }
+}

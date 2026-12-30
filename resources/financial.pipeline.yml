@@ -1,0 +1,22 @@
+resources:
+  pipelines:
+    financial:
+      name: financial-lakehouse
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      serverless: true
+      continuous: false
+      configuration:
+        finance.landing_path: ${var.landing_path}
+        spark.sql.session.timeZone: UTC
+      libraries:
+        - notebook:
+            path: ../src/financial_pipeline.py
+  jobs:
+    refresh_financial:
+      name: refresh-financial-lakehouse
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: refresh_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.financial.id}

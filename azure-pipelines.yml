@@ -1,0 +1,35 @@
+# Optional Azure DevOps pipeline. Local test by default; deployment requires opt-in.
+trigger:
+  branches:
+    include: [main]
+parameters:
+  - name: deployDev
+    type: boolean
+    default: false
+pool:
+  vmImage: ubuntu-latest
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+  - script: |
+      python -m unittest discover -s tests -v
+      python src/demo.py
+      python -m compileall -q src adf
+    displayName: Test local reference implementation
+  - ${{ if eq(parameters.deployDev, true) }}:
+    - bash: |
+        set -euo pipefail
+        curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+        databricks bundle validate -t dev
+        databricks bundle deploy -t dev
+      displayName: Validate and deploy dev bundle
+      env:
+        DATABRICKS_HOST: $(DATABRICKS_HOST)
+        DATABRICKS_CLIENT_ID: $(DATABRICKS_CLIENT_ID)
+        DATABRICKS_CLIENT_SECRET: $(DATABRICKS_CLIENT_SECRET)
+        DATABRICKS_AUTH_TYPE: oauth-m2m
+        BUNDLE_VAR_workspace_host: $(DATABRICKS_HOST)
+        BUNDLE_VAR_catalog: $(FINANCE_CATALOG)
+        BUNDLE_VAR_schema: $(FINANCE_SCHEMA)
+        BUNDLE_VAR_landing_path: $(FINANCE_LANDING_PATH)

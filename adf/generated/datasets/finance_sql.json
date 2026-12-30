@@ -1,0 +1,14 @@
+{
+  "name": "finance_sql",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "finance_sql_ls",
+      "type": "LinkedServiceReference"
+    },
+    "type": "AzureSqlTable",
+    "typeProperties": {
+      "schema": "dbo",
+      "table": "ingestion_watermark"
+    }
+  }
+}

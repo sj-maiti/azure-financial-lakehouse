@@ -1,0 +1,154 @@
+{
+  "name": "ingest_transactions",
+  "properties": {
+    "concurrency": 1,
+    "activities": [
+      {
+        "name": "old_watermark",
+        "type": "Lookup",
+        "dependsOn": [],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT last_id AS wm FROM dbo.ingestion_watermark WHERE feed = 'transactions'"
+          },
+          "dataset": {
+            "referenceName": "finance_sql",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "high_watermark",
+        "type": "Lookup",
+        "dependsOn": [
+          {
+            "activity": "old_watermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "source": {
+            "type": "AzureSqlSource",
+            "sqlReaderQuery": "SELECT COALESCE(MAX(ingestion_id), 0) AS wm FROM dbo.transaction_events"
+          },
+          "dataset": {
+            "referenceName": "finance_sql",
+            "type": "DatasetReference"
+          },
+          "firstRowOnly": true
+        }
+      },
+      {
+        "name": "has_changes",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "high_watermark",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@greater(activity('high_watermark').output.firstRow.wm,activity('old_watermark').output.firstRow.wm)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "copy_delta",
+              "type": "Copy",
+              "dependsOn": [],
+              "policy": {
+                "retry": 2,
+                "retryIntervalInSeconds": 30
+              },
+              "inputs": [
+                {
+                  "referenceName": "finance_sql",
+                  "type": "DatasetReference"
+                }
+              ],
+              "outputs": [
+                {
+                  "referenceName": "finance_landing",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "folder": "transactions",
+                    "file": {
+                      "value": "@concat('delta_',string(activity('old_watermark').output.firstRow.wm),'_',string(activity('high_watermark').output.firstRow.wm),'.json')",
+                      "type": "Expression"
+                    }
+                  }
+                }
+              ],
+              "typeProperties": {
+                "source": {
+                  "type": "AzureSqlSource",
+                  "sqlReaderQuery": {
+                    "value": "@concat('SELECT transaction_id, sequence, customer_id, branch_id, amount, currency, event_at FROM dbo.transaction_events WHERE ingestion_id > ',string(activity('old_watermark').output.firstRow.wm),' AND ingestion_id <= ',string(activity('high_watermark').output.firstRow.wm))",
+                    "type": "Expression"
+                  }
+                },
+                "sink": {
+                  "type": "JsonSink",
+                  "storeSettings": {
+                    "type": "AzureBlobFSWriteSettings"
+                  },
+                  "formatSettings": {
+                    "type": "JsonWriteSettings",
+                    "filePattern": "setOfObjects"
+                  }
+                }
+              }
+            },
+            {
+              "name": "advance_watermark",
+              "type": "SqlServerStoredProcedure",
+              "dependsOn": [
+                {
+                  "activity": "copy_delta",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "linkedServiceName": {
+                "referenceName": "finance_sql_ls",
+                "type": "LinkedServiceReference"
+              },
+              "typeProperties": {
+                "storedProcedureName": "dbo.advance_watermark",
+                "storedProcedureParameters": {
+                  "feed": {
+                    "value": "transactions",
+                    "type": "String"
+                  },
+                  "old_id": {
+                    "value": {
+                      "value": "@activity('old_watermark').output.firstRow.wm",
+                      "type": "Expression"
+                    },
+                    "type": "Int64"
+                  },
+                  "new_id": {
+                    "value": {
+                      "value": "@activity('high_watermark').output.firstRow.wm",
+                      "type": "Expression"
+                    },
+                    "type": "Int64"
+                  }
+                }
+              }
+            }
+          ],
+          "ifFalseActivities": []
+        }
+      }
+    ]
+  }
+}

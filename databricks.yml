@@ -1,0 +1,21 @@
+bundle:
+  name: azure-financial-lakehouse
+include:
+  - resources/*.yml
+variables:
+  catalog:
+    description: Existing Unity Catalog catalog
+  schema:
+    description: Existing target schema (distinct per environment)
+  landing_path:
+    description: UC volume or authorized ADLS Gen2 path containing customers, transactions and controls
+  workspace_host:
+    description: Azure Databricks workspace URL
+workspace:
+  host: ${var.workspace_host}
+targets:
+  dev:
+    default: true
+    mode: development
+  prod:
+    mode: production

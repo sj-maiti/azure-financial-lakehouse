@@ -1,0 +1,41 @@
+{
+  "bronze": {
+    "customers": 6,
+    "transactions": 7
+  },
+  "customer_versions": 4,
+  "silver_transactions": 4,
+  "quarantined": 2,
+  "reconciliation": [
+    {
+      "date": "2026-12-01",
+      "branch_id": "B01",
+      "currency": "INR",
+      "status": "PASS",
+      "expected_count": 2,
+      "actual_count": 2,
+      "expected_amount": "325.00",
+      "actual_amount": "325.00"
+    },
+    {
+      "date": "2026-12-01",
+      "branch_id": "B02",
+      "currency": "INR",
+      "status": "PASS",
+      "expected_count": 1,
+      "actual_count": 1,
+      "expected_amount": "50.00",
+      "actual_amount": "50.00"
+    },
+    {
+      "date": "2026-12-02",
+      "branch_id": "B02",
+      "currency": "INR",
+      "status": "PASS",
+      "expected_count": 1,
+      "actual_count": 1,
+      "expected_amount": "75.00",
+      "actual_amount": "75.00"
+    }
+  ]
+}

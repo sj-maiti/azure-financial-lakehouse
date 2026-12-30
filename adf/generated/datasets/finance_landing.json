@@ -1,0 +1,32 @@
+{
+  "name": "finance_landing",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "finance_adls_ls",
+      "type": "LinkedServiceReference"
+    },
+    "type": "Json",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": "landing",
+        "folderPath": {
+          "value": "@dataset().folder",
+          "type": "Expression"
+        },
+        "fileName": {
+          "value": "@dataset().file",
+          "type": "Expression"
+        }
+      }
+    },
+    "parameters": {
+      "folder": {
+        "type": "String"
+      },
+      "file": {
+        "type": "String"
+      }
+    }
+  }
+}
